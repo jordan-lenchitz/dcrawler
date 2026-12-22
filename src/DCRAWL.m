@@ -9,7 +9,8 @@ DCRAWL ; dungeon crawler - v2.2.0
  K ^G($J)              ; defensive cleanup in case OS recycled PID
  D INIT^DCTERM
  D SEED^DCTYPE
- S ^G($J,"maxfloor")=$$MAXFLOOR^DCMAP
+ S ^G($J,"availfloor")=$$MAXFLOOR^DCMAP
+ S ^G($J,"maxfloor")=^G($J,"availfloor")
 TITLE ;
  S ACT=$$SHOW^DCTITLE
  I ACT="TIMEOUT" G TIMEDOUT

@@ -33,6 +33,7 @@ gcloud run deploy "${SERVICE}" \
   --region "${REGION}" \
   --service-account "${SERVICE_ACCOUNT}" \
   --allow-unauthenticated \
+  --no-default-url \
   --ingress all \
   --port 8080 \
   --timeout "${TIMEOUT}" \

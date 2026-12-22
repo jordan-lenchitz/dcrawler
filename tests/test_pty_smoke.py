@@ -99,17 +99,20 @@ def main():
             ydb,
             [
                 ("prompt", ["\r"]),
-                ("start", ["j", "r", "d", "\r"]),
+                ("diff", ["j", "r", "d", "\r"]),
+                ("start", ["1"]),
                 ("quit", ["q"]),
             ],
         )
         assert rc == 0, f"repo boot rc={rc}"
         title_plain = strip_ansi(out["init"])
         assert "where YOU are $X and $Y" in title_plain, f"missing tagline in title: {title_plain!r}"
-        assert "25 floors" in title_plain and "#1 HIGH SCORE" in title_plain
+        assert "5 / 10 / 25 floors" in title_plain and "#1 HIGH SCORE" in title_plain
         assert "ARCADE INITIALS" in strip_ansi(out["prompt"])
+        diff_plain = strip_ansi(out["diff"])
+        assert "(5 floors)" in diff_plain and "(10 floors)" in diff_plain and "(25 floors)" in diff_plain
         game_plain = strip_ansi(out["start"])
-        assert "flr 1/25" in game_plain and "tag JRD" in game_plain
+        assert "flr 1/5" in game_plain and "tag JRD" in game_plain
         assert "$X " in game_plain and "$Y " in game_plain and "$H " in game_plain and "$J " in game_plain
         assert "\x1b[" in out["start"] and "\x1b[?25h" in out["quit"]
         # verify clean QUIT removed ^G($J)
@@ -131,7 +134,7 @@ def main():
             ("title_help", ["z"]),
             ("title_help_close", [" "]),
             ("prompt_cancel", ["\r", "x", ESC]),
-            ("start", ["\r", "a", "b", "x", "\x7f", "c", "\r"]),
+            ("start", ["\r", "a", "b", "x", "\x7f", "c", "\r", "\r"]),
             ("csi", list(CSI)),
             ("ss3", list(SS3)),
             ("wasd", ["w", "d", "s", "a"]),
@@ -186,8 +189,8 @@ def main():
         drain(master_a, 1.0)
         drain(master_b, 1.0)
 
-        out_a = send_tokens(master_a, ["\r", "a", "a", "a", "\r"])
-        out_b = send_tokens(master_b, ["\r", "b", "b", "b", "\r"])
+        out_a = send_tokens(master_a, ["\r", "a", "a", "a", "\r", "1"])
+        out_b = send_tokens(master_b, ["\r", "b", "b", "b", "\r", "2"])
         assert "tag AAA" in strip_ansi(out_a) and "tag BBB" in strip_ansi(out_b)
 
         # Player A collects gold ($ at x=4) and wins (> at x=5) while Player B stays at start

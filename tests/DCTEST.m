@@ -398,8 +398,8 @@ TSCORES ; persistent ^SCORES recording, 3-letter initials, LEADER & descending c
  K ^G($J) S ^G($J,"score")=10,^G($J,"floor")=1,^G($J,"cause")="poison tile"
  D SETNAME^DCPLAY("")
  S ID1=$$RECORD^DCSCORE("DEAD")
- ; Run B: score 50, WIN, reached final stairs, initials "JRD"
- K ^G($J) S ^G($J,"score")=50,^G($J,"floor")=3,^G($J,"cause")=""
+ ; Run B: score 50, WIN, reached final stairs, initials "JRD", maxfloor 5
+ K ^G($J) S ^G($J,"score")=50,^G($J,"floor")=5,^G($J,"maxfloor")=5,^G($J,"cause")=""
  D SETNAME^DCPLAY("JRD")
  S ID2=$$RECORD^DCSCORE("WIN")
  ; Run C: score 20, DEAD, spike trap, initials "MAX" (caret stripped if present)
@@ -427,8 +427,9 @@ TSCORES ; persistent ^SCORES recording, 3-letter initials, LEADER & descending c
  D ASSERT($P(RES(3),"^",1)=10,"rank 3 score expected 10")
  D ASSERT($P(RES(3),"^",4)="poison tile","rank 3 cause")
  D ASSERT($P(RES(3),"^",8)="---","empty initials should default to ---")
+ D ASSERT($P(RES(1),"^",9)=5,"rank 1 maxfloor expected 5")
  S LEAD=$$LEADER^DCSCORE
- D ASSERT(LEAD="JRD^50^3^WIN","LEADER expected JRD^50^3^WIN, got "_LEAD)
+ D ASSERT(LEAD="JRD^50^5^WIN","LEADER expected JRD^50^5^WIN, got "_LEAD)
  S REC=RES(1)
  D ASSERT($P(REC,"^",5)[",","^SCORES should store $H")
  D ASSERT(+$P(REC,"^",6)>0,"^SCORES should store $ZUT")
@@ -440,7 +441,7 @@ TSCORES ; persistent ^SCORES recording, 3-letter initials, LEADER & descending c
  S RANK=0,NEG=""
  F  S NEG=$O(^SCORES("idx",NEG)) Q:NEG=""  S ID="" F  S ID=$O(^SCORES("idx",NEG,ID)) Q:ID=""  S RANK=RANK+1
  D ASSERT(RANK=2,"PRUNE^DCSCORE(2) should retain top 2 runs, got "_RANK)
- D ASSERT($$LEADER^DCSCORE="JRD^50^3^WIN","PRUNE^DCSCORE must preserve top leader")
+ D ASSERT($$LEADER^DCSCORE="JRD^50^5^WIN","PRUNE^DCSCORE must preserve top leader")
  K ^G($J)
  U $P W "[PASS] ^SCORES: 4-run persistence, 3-char initials, LEADER, pruning & collation verified",!
  QUIT

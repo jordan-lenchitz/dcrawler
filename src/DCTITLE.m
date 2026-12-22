@@ -14,13 +14,15 @@ TLOOP ;
  . S RES=$$SHOWHELP^DCRAWL(-1,-1)
  I ACT="PLAY" D  G:RES="BACK" TLOOP Q RES
  . S RES=$$PROMPTNM()
+ . I RES'="PLAY" Q
+ . S RES=$$PROMPTDIFF()
  G TLOOP
 TTO Q "TIMEOUT"
 TQ Q "QUIT"
  ;
 RENDER ; draw 30x80 ANSI title screen
  N MF,LEAD,LNM,LSC,LFL,LRES,CURNM
- S MF=+$G(^G($J,"maxfloor"),1)
+ S MF=+$G(^G($J,"availfloor"),+$G(^G($J,"maxfloor"),1))
  D CLEAR^DCTERM
  D MOVECUR^DCTERM(16,1) W $C(27)_"[1;36m ____   ____ ____      ___        ___",$C(27)_"[0m"
  D MOVECUR^DCTERM(16,2) W $C(27)_"[1;36m|  _ \ / ___|  _ \    / \ \      / / |",$C(27)_"[0m"
@@ -51,7 +53,7 @@ RENDER ; draw 30x80 ANSI title screen
  . W $C(27)_"[1;33m#1 HIGH SCORE:  ",LNM," | ",LSC," gold (flr ",LFL,", ",LRES,")",$C(27)_"[0m"
  E  W $C(27)_"[33m#1 HIGH SCORE:  (unclaimed, descend to claim the throne!)",$C(27)_"[0m"
  ; menu
- D MOVECUR^DCTERM(16,16) W $C(27)_"[1;32m[ENTER / SPACE]",$C(27)_"[0m  descend into the dungeon (",MF," floors)"
+ D MOVECUR^DCTERM(16,16) W $C(27)_"[1;32m[ENTER / SPACE]",$C(27)_"[0m  descend into the dungeon (5 / 10 / ",MF," floors)"
  D MOVECUR^DCTERM(16,17) W $C(27)_"[1;36m[T]",$C(27)_"[0m              view live ^SCORES leaderboard"
  D MOVECUR^DCTERM(16,18) W $C(27)_"[1;36m[Z]",$C(27)_"[0m              help & MUMPS intrinsics"
  D MOVECUR^DCTERM(16,19) W $C(27)_"[1;31m[Q]",$C(27)_"[0m              quit"
@@ -60,7 +62,7 @@ RENDER ; draw 30x80 ANSI title screen
  . D MOVECUR^DCTERM(16,21)
  . W $C(27)_"[2mcurrent arcade initials: ",CURNM,$C(27)_"[0m"
  ; live MUMPS intrinsics footer
- D MOVECUR^DCTERM(16,24) W $C(27)_"[2m$J ",$J,"   $H ",$H,"   floors 1-",MF,$C(27)_"[0m"
+ D MOVECUR^DCTERM(16,24) W $C(27)_"[2m$J ",$J,"   $H ",$H,$C(27)_"[0m"
  D MOVECUR^DCTERM(11,26) W $C(27)_"[2mcontrols: arrows / wasd / hjkl = move & attack   i = inspect",$C(27)_"[0m"
  QUIT
  ;
@@ -131,3 +133,28 @@ DRAWSLOT(BUF) ; render [ A B _ ] slot at col 64, row 21 and place cursor on acti
  S POS=$S($L(BUF)<3:$L(BUF),1:2)
  D MOVECUR^DCTERM(66+(POS*2),21)
  QUIT
+ ;
+PROMPTDIFF() ; choose run length (5 / 10 / 25 floors). returns "PLAY", "BACK", "QUIT", or "TIMEOUT"
+ N MF,CH,C2,C3,SEL
+ S MF=+$G(^G($J,"availfloor"),+$G(^G($J,"maxfloor"),1))
+ D CLEAR^DCTERM
+ D MOVECUR^DCTERM(16,4) W $C(27)_"[1;36m=== SELECT DIFFICULTY / LENGTH ===",$C(27)_"[0m"
+ D MOVECUR^DCTERM(16,7) W $C(27)_"[1;32m[1]",$C(27)_"[0m  Quick    (5 floors)"
+ D MOVECUR^DCTERM(16,9) W $C(27)_"[1;36m[2]",$C(27)_"[0m  Standard (10 floors)  ",$C(27)_"[2m[Enter]",$C(27)_"[0m"
+ D MOVECUR^DCTERM(16,11) W $C(27)_"[1;33m[3]",$C(27)_"[0m  Classic  (",MF," floors)"
+ D MOVECUR^DCTERM(16,15) W $C(27)_"[2m[Esc] back to title",$C(27)_"[0m"
+DLOOP ;
+ S CH=$$READCH^DCTERM(0)
+ I CH=-2 Q "TIMEOUT"
+ I CH=-1 Q "QUIT"
+ I CH=27 D  Q "BACK"
+ . R *C2:0.05
+ . I $T,(C2=91!(C2=79)) R *C3:0.05
+ S SEL=0
+ I CH=49 S SEL=5
+ I CH=50!(CH=13)!(CH=10)!(CH=32) S SEL=10
+ I CH=51 S SEL=MF
+ I SEL'>0 G DLOOP
+ I SEL>MF S SEL=MF
+ S ^G($J,"maxfloor")=SEL
+ Q "PLAY"

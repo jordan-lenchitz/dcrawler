@@ -1,17 +1,18 @@
 DCSCORE ; persistent high score leaderboard in MUMPS global ^SCORES - v2.2.0
  ; ^SCORES("seq")         = monotonic run ID (atomic via $INCREMENT)
- ; ^SCORES("run",id)      = score^floor^result^cause^$H^$ZUT^$J^name
+ ; ^SCORES("run",id)      = score^floor^result^cause^$H^$ZUT^$J^name^maxfloor
  ; ^SCORES("idx",-score,id) = ""  (collation-sorted highest score first)
  QUIT
 RECORD(RESULT) ; record finished run in ^SCORES, return run ID
- N ID,SCORE,FLOOR,CAUSE,NOW,ZUT,NM
+ N ID,SCORE,FLOOR,MAXFLR,CAUSE,NOW,ZUT,NM
  S SCORE=+$G(^G($J,"score"))
  S FLOOR=+$G(^G($J,"floor"),1)
+ S MAXFLR=+$G(^G($J,"maxfloor"),FLOOR)
  S CAUSE=$S(RESULT="WIN":"reached final stairs",1:$$CAUSE^DCPLAY)
  S NOW=$H,ZUT=$ZUT
  S NM=$$NAME^DCPLAY
  S ID=$I(^SCORES("seq"))
- S ^SCORES("run",ID)=SCORE_"^"_FLOOR_"^"_RESULT_"^"_CAUSE_"^"_NOW_"^"_ZUT_"^"_$J_"^"_NM
+ S ^SCORES("run",ID)=SCORE_"^"_FLOOR_"^"_RESULT_"^"_CAUSE_"^"_NOW_"^"_ZUT_"^"_$J_"^"_NM_"^"_MAXFLR
  S ^SCORES("idx",-SCORE,ID)=""
  D PRUNE(200)
  Q ID
@@ -39,7 +40,7 @@ LEADER() ; return "name^score^floor^result" for current #1 in ^SCORES, or "" if 
  Q NM_"^"_$P(REC,"^",1)_"^"_$P(REC,"^",2)_"^"_$P(REC,"^",3)
 SHOW(CURID,BANNER,WAITSEC,REPLAY) ; render top 8 high scores from ^SCORES
  ; when REPLAY=1, prompts to play again or quit and returns "AGAIN", "QUIT", or "TIMEOUT"
- N NEG,ID,RANK,REC,SCORE,FLR,RES,CAUSE,DT,NM,ROW,CH
+ N NEG,ID,RANK,REC,SCORE,FLR,MFLR,FLRSTR,RES,CAUSE,DT,NM,ROW,CH
  D CLEAR^DCTERM
  I $G(BANNER)'="" D
  . D MOVECUR^DCTERM(0,1)
@@ -47,7 +48,7 @@ SHOW(CURID,BANNER,WAITSEC,REPLAY) ; render top 8 high scores from ^SCORES
  D MOVECUR^DCTERM(0,3)
  W $C(27)_"[1;36m=== DCRAWL HIGH SCORES (^SCORES) ====",$C(27)_"[0m"
  D MOVECUR^DCTERM(0,5)
- W $C(27)_"[1m  #  TAG  SCORE  FLR  RES   CAUSE                     DATE",$C(27)_"[0m"
+ W $C(27)_"[1m  #  TAG  SCORE  FLR    RES   CAUSE                    DATE",$C(27)_"[0m"
  D MOVECUR^DCTERM(0,6)
  W "----------------------------------------------------------------------------"
  S RANK=0,ROW=7,NEG=""
@@ -59,17 +60,19 @@ SHOW(CURID,BANNER,WAITSEC,REPLAY) ; render top 8 high scores from ^SCORES
  . . S RANK=RANK+1
  . . S SCORE=$P(REC,"^",1)
  . . S FLR=$P(REC,"^",2)
+ . . S MFLR=+$P(REC,"^",9)
+ . . S FLRSTR=$S(MFLR>0:FLR_"/"_MFLR,1:FLR)
  . . S RES=$P(REC,"^",3)
- . . S CAUSE=$E($P(REC,"^",4),1,24)
+ . . S CAUSE=$E($P(REC,"^",4),1,23)
  . . S DT=$ZDATE($P(REC,"^",5),"YYYY-MM-DD 24:60")
  . . S NM=$E($P(REC,"^",8),1,3)
  . . I NM="" S NM="---"
  . . D MOVECUR^DCTERM(0,ROW)
  . . I ID=CURID W $C(27)_"[1;36m>"
  . . E  W " "
- . . W $J(RANK,2),"  ",NM,$J("",3-$L(NM)),"  ",$J(SCORE,5),"  ",$J(FLR,3),"  "
+ . . W $J(RANK,2),"  ",NM,$J("",3-$L(NM)),"  ",$J(SCORE,5),"  ",FLRSTR,$J("",5-$L(FLRSTR)),"  "
  . . W RES,$J("",5-$L(RES))," "
- . . W CAUSE,$J("",25-$L(CAUSE))," ",DT
+ . . W CAUSE,$J("",24-$L(CAUSE))," ",DT
  . . I ID=CURID W $C(27)_"[0m"
  . . S ROW=ROW+1
  I RANK=0 D
